@@ -221,3 +221,48 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# ==========================================
+# FinDoc Intelligence - Project exclusions
+# ==========================================
+
+# Python environment
+.venv/
+
+# Sensitive configuration and credentials
+.env
+.env.*
+!.env.example
+.aws/
+*.pem
+*.key
+
+# Datasets
+/data/raw/
+/data/processed/
+/data/interim/
+
+# Generated model artifacts
+/artifacts/
+/models/
+
+# Experiment tracking
+/mlruns/
+/mlartifacts/
+mlflow.db
+
+# Generated outputs
+/outputs/
+/logs/
+*.log
+
+# Notebook checkpoints
+.ipynb_checkpoints/
+
+# Testing and Python cache
+.pytest_cache/
+__pycache__/
+*.pyc
+
+# Local IDE configuration
+.vscode/

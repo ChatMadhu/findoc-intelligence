@@ -1,0 +1,19 @@
+
+[project]
+name = "findoc-intelligence"
+version = "0.1.0"
+description = "Evidence-aware financial document intelligence and credit risk assessment platform"
+requires-python = ">=3.11,<3.12"
+dependencies = [
+    "matplotlib>=3.11.2",
+    "numpy>=2.4.6",
+    "pandas>=3.1.2",
+    "pyarrow>=27.0.0",
+    "ucimlrepo>=0.0.7",
+]
+
+[dependency-groups]
+dev = [
+    "ipykernel>=7.4.0",
+    "pytest>=9.2.0",
+]
