@@ -1,0 +1,84 @@
+
+name: FinDoc Model Release Pipeline
+
+on:
+  workflow_dispatch:
+
+permissions:
+  id-token: write
+  contents: read
+
+jobs:
+  evaluate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    env:
+      AWS_REGION: us-east-1
+      S3_BUCKET: findoc-intelligence-ml-20261231
+
+    steps:
+      - name: Checkout source code
+        uses: actions/checkout@v4
+
+      - name: Authenticate with AWS
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          aws-region: us-east-1
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v5
+
+      - name: Set up Python
+        run: uv python install 3.11.18
+
+      - name: Install locked dependencies
+        run: uv sync --locked
+
+      - name: Download dataset
+        run: |
+          aws s3 sync \
+            s3://$S3_BUCKET/data/processed/ \
+            data/processed/
+
+      - name: Download model artifacts
+        run: |
+          aws s3 sync \
+            s3://$S3_BUCKET/artifacts/models/ \
+            artifacts/models/
+
+      - name: Run automated tests
+        run: uv run --no-sync python -m pytest tests/ -q
+
+      - name: Verify rejection of failed evaluation
+        shell: bash
+        run: |
+          set +e
+          uv run --no-sync python -m src.release_pipeline --force-failure
+          status=$?
+          set -e
+          if [ "$status" -ne 2 ]; then
+            echo "Failure test did not behave as expected"
+            exit 1
+          fi
+          echo "Failure test passed: registration blocked"
+
+      - name: Evaluate candidate model
+        run: |
+          uv run --no-sync python -m src.release_pipeline
+
+      - name: Publish validated evaluation evidence
+        run: |
+          aws s3 cp evidence/gate_success.json \
+            s3://$S3_BUCKET/evidence/$GITHUB_RUN_ID/gate_success.json
+
+          aws s3 cp evidence/gate_failure.json \
+            s3://$S3_BUCKET/evidence/$GITHUB_RUN_ID/gate_failure.json
+
+      - name: Preserve pipeline evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: model-evaluation-evidence
+          path: evidence/
