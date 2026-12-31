@@ -1,4 +1,3 @@
-
 name: FinDoc Model Deployment
 
 on:
@@ -11,11 +10,12 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 25
 
     env:
       AWS_REGION: us-east-1
       S3_BUCKET: findoc-intelligence-ml-20261231
+      ECR_REPOSITORY: findoc-inference
 
     steps:
       - name: Checkout source code
@@ -27,50 +27,44 @@ jobs:
           role-to-assume: ${{ vars.AWS_ROLE_ARN }}
           aws-region: us-east-1
 
-      - name: Install uv
-        uses: astral-sh/setup-uv@v5
-
-      - name: Install Python
-        run: uv python install 3.11.18
-
       - name: Download model artifacts
         run: |
           aws s3 sync \
             s3://$S3_BUCKET/artifacts/models/ \
             artifacts/models/
 
-      - name: Prepare deployment package
+      - name: Prepare approved model
         run: |
-          mkdir -p build/model
+          mkdir -p deployment/model
 
           find artifacts/models \
             -path '*model_v2/model.joblib' \
-            -exec cp {} build/model/ \;
+            -exec cp {} deployment/model/ \;
 
           find artifacts/models \
             -path '*model_v2/metadata.json' \
-            -exec cp {} build/model/ \;
+            -exec cp {} deployment/model/ \;
 
-          cp deployment/release.json build/model/
-          cp deployment/lambda_handler.py build/
-          cp -r src build/
+          cp deployment/release.json deployment/model/
 
-      - name: Install serving dependencies
+      - name: Build Lambda container
         run: |
-          uv pip install \
-            --python 3.11.18 \
-            --target build \
-            -r deployment/requirements.txt
+          docker build \
+            --platform linux/amd64 \
+            -f deployment/Dockerfile \
+            -t findoc-inference:build .
 
-      - name: Verify approved model and inference parity
+      - name: Verify container inference
         run: |
-          PYTHONPATH=build uv run --no-project \
-            --python 3.11.18 python - <<'PY'
+          docker run --rm -i \
+            --entrypoint python \
+            -v "$PWD/examples:/examples:ro" \
+            findoc-inference:build - <<'PY'
           import json
           import math
           from lambda_handler import lambda_handler
 
-          with open("examples/inference_request.json") as f:
+          with open("/examples/inference_request.json") as f:
               result = lambda_handler(json.load(f), None)
 
           print(json.dumps(result, indent=2))
@@ -87,23 +81,52 @@ jobs:
               abs_tol=1e-8
           )
 
-          print("Linux inference parity passed")
+          print("Container inference parity passed")
           PY
 
-      - name: Check deployment package size
+      - name: Authenticate with ECR
+        id: ecr
         run: |
-          du -sh build
-          du -sh build/* | sort -h
+          ACCOUNT_ID=$(aws sts get-caller-identity \
+            --query Account --output text)
 
-          cd build
-          zip -qr ../lambda-package.zip .
-          cd ..
+          REGISTRY="$ACCOUNT_ID.dkr.ecr.$AWS_REGION.amazonaws.com"
 
-          ls -lh lambda-package.zip
+          aws ecr get-login-password \
+            --region "$AWS_REGION" | \
+            docker login \
+            --username AWS \
+            --password-stdin "$REGISTRY"
 
-      - name: Preserve deployment package
+          echo "registry=$REGISTRY" >> "$GITHUB_OUTPUT"
+
+      - name: Push verified image to ECR
+        env:
+          REGISTRY: ${{ steps.ecr.outputs.registry }}
+        run: |
+          IMAGE_TAG="v1-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          IMAGE_URI="$REGISTRY/$ECR_REPOSITORY:$IMAGE_TAG"
+
+          docker tag findoc-inference:build "$IMAGE_URI"
+          docker push "$IMAGE_URI"
+
+          DIGEST=$(aws ecr describe-images \
+            --repository-name "$ECR_REPOSITORY" \
+            --image-ids imageTag="$IMAGE_TAG" \
+            --query 'imageDetails[0].imageDigest' \
+            --output text)
+
+          echo "Image URI: $IMAGE_URI"
+          echo "Immutable image: $REGISTRY/$ECR_REPOSITORY@$DIGEST"
+
+          mkdir -p evidence
+
+          printf '%s\n' \
+            "$REGISTRY/$ECR_REPOSITORY@$DIGEST" \
+            > evidence/container_image_uri.txt
+
+      - name: Preserve deployment evidence
         uses: actions/upload-artifact@v4
         with:
-          name: findoc-lambda-package
-          path: lambda-package.zip
-          retention-days: 1
+          name: container-deployment-evidence
+          path: evidence/container_image_uri.txt
