@@ -1,0 +1,44 @@
+{
+  "model_version": "v2",
+  "model_sha256": "91e099f0547081e7f881ff229ee2923144b8342e0c40eebc59cdab858c7ff02c",
+  "manifest_sha256": "fe65a8da70735941e9be7d5069f7fca4383fb05deb20d3c11b78b34b7a7d76c1",
+  "failure_test": true,
+  "metrics": {
+    "ap": 0.5451350785565362,
+    "roc_auc": 0.7803859571674687,
+    "precision": 0.3986293546544831,
+    "recall": 0.7015075376884422,
+    "f1": 0.5083758193736344,
+    "brier": 0.1350212031278494
+  },
+  "criteria": {
+    "min_roc_auc": 1.0,
+    "min_recall": 0.7,
+    "require_ap_above_baseline": true,
+    "require_brier_below_baseline": true,
+    "require_input_contract": true
+  },
+  "robustness_checks": {
+    "missing_column": true,
+    "extra_column": true,
+    "duplicate_column": true,
+    "empty_batch": true,
+    "missing_value": true,
+    "infinite_value": true,
+    "zero_limit": true,
+    "negative_payment": true,
+    "non_numeric": true,
+    "low_limit": true,
+    "high_limit": true,
+    "high_utilization": true
+  },
+  "gate": {
+    "roc_auc": false,
+    "recall": true,
+    "ap_above_baseline": true,
+    "brier_below_baseline": true,
+    "input_contract": true
+  },
+  "gate_passed": false,
+  "registration_eligible": false
+}
