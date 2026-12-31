@@ -1,0 +1,109 @@
+
+name: FinDoc Model Deployment
+
+on:
+  workflow_dispatch:
+
+permissions:
+  id-token: write
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    env:
+      AWS_REGION: us-east-1
+      S3_BUCKET: findoc-intelligence-ml-20261231
+
+    steps:
+      - name: Checkout source code
+        uses: actions/checkout@v4
+
+      - name: Authenticate with AWS
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          aws-region: us-east-1
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v5
+
+      - name: Install Python
+        run: uv python install 3.11.18
+
+      - name: Download model artifacts
+        run: |
+          aws s3 sync \
+            s3://$S3_BUCKET/artifacts/models/ \
+            artifacts/models/
+
+      - name: Prepare deployment package
+        run: |
+          mkdir -p build/model
+
+          find artifacts/models \
+            -path '*model_v2/model.joblib' \
+            -exec cp {} build/model/ \;
+
+          find artifacts/models \
+            -path '*model_v2/metadata.json' \
+            -exec cp {} build/model/ \;
+
+          cp deployment/release.json build/model/
+          cp deployment/lambda_handler.py build/
+          cp -r src build/
+
+      - name: Install serving dependencies
+        run: |
+          uv pip install \
+            --python 3.11.18 \
+            --target build \
+            -r deployment/requirements.txt
+
+      - name: Verify approved model and inference parity
+        run: |
+          PYTHONPATH=build uv run --no-project \
+            --python 3.11.18 python - <<'PY'
+          import json
+          import math
+          from lambda_handler import lambda_handler
+
+          with open("examples/inference_request.json") as f:
+              result = lambda_handler(json.load(f), None)
+
+          print(json.dumps(result, indent=2))
+
+          assert result["statusCode"] == 200
+          assert result["body"]["registry_version"] == 1
+
+          probability = result["body"]["predictions"][0]["default_probability"]
+
+          assert math.isclose(
+              probability,
+              0.6921484027077236,
+              rel_tol=1e-6,
+              abs_tol=1e-8
+          )
+
+          print("Linux inference parity passed")
+          PY
+
+      - name: Check deployment package size
+        run: |
+          du -sh build
+          du -sh build/* | sort -h
+
+          cd build
+          zip -qr ../lambda-package.zip .
+          cd ..
+
+          ls -lh lambda-package.zip
+
+      - name: Preserve deployment package
+        uses: actions/upload-artifact@v4
+        with:
+          name: findoc-lambda-package
+          path: lambda-package.zip
+          retention-days: 1

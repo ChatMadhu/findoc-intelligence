@@ -1,0 +1,26 @@
+
+{
+    "records": [
+        {
+            "LIMIT_BAL": 100000,
+            "PAY_0": 2,
+            "PAY_2": 1,
+            "PAY_3": 0,
+            "PAY_4": 0,
+            "PAY_5": 0,
+            "PAY_6": 0,
+            "BILL_AMT1": 85000,
+            "BILL_AMT2": 80000,
+            "BILL_AMT3": 75000,
+            "BILL_AMT4": 70000,
+            "BILL_AMT5": 65000,
+            "BILL_AMT6": 60000,
+            "PAY_AMT1": 2000,
+            "PAY_AMT2": 3000,
+            "PAY_AMT3": 4000,
+            "PAY_AMT4": 5000,
+            "PAY_AMT5": 5000,
+            "PAY_AMT6": 6000
+        }
+    ]
+}

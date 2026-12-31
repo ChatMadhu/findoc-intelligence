@@ -271,3 +271,4 @@ __pycache__/
 mlruns/
 mlartifacts/
 mlflow.db
+/deployment/model/
