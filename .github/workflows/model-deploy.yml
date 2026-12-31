@@ -49,7 +49,7 @@ jobs:
 
       - name: Build Lambda container
         run: |
-          docker build \
+          docker build --provenance=false --sbom=false \
             --platform linux/amd64 \
             -f deployment/Dockerfile \
             -t findoc-inference:build .
