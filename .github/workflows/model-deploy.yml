@@ -125,8 +125,86 @@ jobs:
             "$REGISTRY/$ECR_REPOSITORY@$DIGEST" \
             > evidence/container_image_uri.txt
 
+      - name: Deploy verified image to Lambda
+        run: |
+          IMAGE_URI=$(cat evidence/container_image_uri.txt)
+
+          aws lambda update-function-code \
+            --function-name findoc-model-inference \
+            --image-uri "$IMAGE_URI" \
+            > evidence/lambda_update.json
+
+          aws lambda wait function-updated-v2 \
+            --function-name findoc-model-inference
+
+          VERSION=$(aws lambda publish-version \
+            --function-name findoc-model-inference \
+            --query Version --output text)
+
+          echo "$VERSION" > evidence/lambda_version.txt
+          echo "Published Lambda version: $VERSION"
+
+          aws lambda wait function-active-v2 \
+            --function-name findoc-model-inference \
+            --qualifier "$VERSION"
+
+      - name: Verify deployed model version
+        run: |
+          VERSION=$(cat evidence/lambda_version.txt)
+
+          aws lambda get-function \
+            --function-name findoc-model-inference \
+            --qualifier "$VERSION" \
+            --query Code.ResolvedImageUri \
+            --output text > evidence/lambda_resolved_image.txt
+
+          diff evidence/container_image_uri.txt \
+            evidence/lambda_resolved_image.txt
+
+          aws lambda invoke \
+            --function-name findoc-model-inference \
+            --qualifier "$VERSION" \
+            --cli-binary-format raw-in-base64-out \
+            --payload file://examples/inference_request.json \
+            evidence/cloud_inference.json \
+            > evidence/invocation_metadata.json
+
+          python - <<'CHECK'
+          import json
+          import math
+          from pathlib import Path
+
+          evidence = Path("evidence")
+          result = json.loads(
+              (evidence / "cloud_inference.json").read_text()
+          )
+          invocation = json.loads(
+              (evidence / "invocation_metadata.json").read_text()
+          )
+          release = json.loads(
+              Path("deployment/release.json").read_text()
+          )
+          version = (evidence / "lambda_version.txt").read_text().strip()
+
+          assert invocation["StatusCode"] == 200
+          assert "FunctionError" not in invocation
+          assert invocation["ExecutedVersion"] == version
+          assert result["statusCode"] == 200
+          assert result["body"]["registry_version"] == 1
+          assert result["body"]["model_sha256"] == release["model_sha256"]
+          assert math.isclose(
+              result["body"]["predictions"][0]["default_probability"],
+              0.6921484027077236,
+              rel_tol=1e-6,
+              abs_tol=1e-8
+          )
+
+          print(json.dumps(result, indent=2))
+          print("Cloud deployment verification passed")
+          CHECK
+
       - name: Preserve deployment evidence
         uses: actions/upload-artifact@v4
         with:
           name: container-deployment-evidence
-          path: evidence/container_image_uri.txt
+          path: evidence/
