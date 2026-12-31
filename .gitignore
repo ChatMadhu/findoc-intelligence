@@ -272,3 +272,5 @@ mlruns/
 mlartifacts/
 mlflow.db
 /deployment/model/
+
+/deployment/package/
