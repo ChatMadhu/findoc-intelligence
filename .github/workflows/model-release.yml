@@ -107,6 +107,44 @@ jobs:
           aws s3 cp evidence/gate_failure.json \
             s3://$S3_BUCKET/evidence/$GITHUB_RUN_ID/gate_failure.json
 
+
+      - name: Register eligible model candidate
+        run: |
+          python - <<'CHECK'
+          import json
+          import hashlib
+          import os
+          from pathlib import Path
+
+          path = Path("evidence/gate_success.json")
+          report = json.loads(path.read_text())
+
+          assert report["gate_passed"] is True
+          assert report["registration_eligible"] is True
+          assert report["failure_test"] is False
+
+          candidate = {
+              "model_name": "FinDocCreditRisk",
+              "model_version": report["model_version"],
+              "model_sha256": report["model_sha256"],
+              "manifest_sha256": report["manifest_sha256"],
+              "gate_report_sha256": hashlib.sha256(
+                  path.read_bytes()
+              ).hexdigest(),
+              "evaluation_run_id": os.environ["GITHUB_RUN_ID"],
+              "quality_gate": "Passed",
+              "approval_status": "Pending",
+              "metrics": report["metrics"]
+          }
+
+          Path("evidence/candidate.json").write_text(
+              json.dumps(candidate, indent=2)
+          )
+          print(json.dumps(candidate, indent=2))
+          CHECK
+
+          aws s3api put-object             --bucket "$S3_BUCKET"             --key "releases/$GITHUB_RUN_ID/candidate.json"             --body evidence/candidate.json             --if-none-match '*'
+
       - name: Preserve pipeline evidence
         if: always()
         uses: actions/upload-artifact@v4
