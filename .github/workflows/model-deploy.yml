@@ -47,6 +47,93 @@ jobs:
 
           cp deployment/release.json deployment/model/
 
+      - name: Verify cloud model approval
+        env:
+          EVALUATION_RUN_ID: "53025888107"
+        run: |
+          mkdir -p evidence/approval
+
+          aws s3 cp             "s3://$S3_BUCKET/releases/$EVALUATION_RUN_ID/candidate.json"             evidence/approval/candidate.json
+
+          aws s3 cp             "s3://$S3_BUCKET/approvals/$EVALUATION_RUN_ID/approval.json"             evidence/approval/approval.json
+
+          aws s3 cp             "s3://$S3_BUCKET/evidence/$EVALUATION_RUN_ID/gate_success.json"             evidence/approval/gate_success.json
+
+          python - <<'CHECK'
+          import json
+          import hashlib
+          import os
+          from pathlib import Path
+
+          folder = Path("evidence/approval")
+
+          def read(name):
+              return json.loads((folder / name).read_text())
+
+          def sha(path):
+              return hashlib.sha256(path.read_bytes()).hexdigest()
+
+          candidate = read("candidate.json")
+          approval = read("approval.json")
+          gate = read("gate_success.json")
+
+          release = json.loads(
+              Path("deployment/release.json").read_text()
+          )
+
+          model_sha = sha(Path("deployment/model/model.joblib"))
+          run_id = os.environ["EVALUATION_RUN_ID"]
+
+          assert candidate["quality_gate"] == "Passed"
+          assert candidate["approval_status"] == "Pending"
+          assert approval["approval_status"] == "Approved"
+          assert release["approval_status"] == "Approved"
+
+          assert gate["gate_passed"] is True
+          assert gate["registration_eligible"] is True
+          assert gate["failure_test"] is False
+
+          assert candidate["evaluation_run_id"] == run_id
+          assert approval["evaluation_run_id"] == run_id
+
+          assert approval["candidate_sha256"] == sha(
+              folder / "candidate.json"
+          )
+
+          assert candidate["gate_report_sha256"] == sha(
+              folder / "gate_success.json"
+          )
+
+          assert approval["gate_report_sha256"] == candidate[
+              "gate_report_sha256"
+          ]
+
+          assert model_sha == candidate["model_sha256"]
+          assert model_sha == approval["model_sha256"]
+          assert model_sha == release["model_sha256"]
+          assert model_sha == gate["model_sha256"]
+
+          assert approval["registry_version"] == release["version"]
+          assert approval["model_name"] == candidate["model_name"]
+          assert approval["model_name"] == release["name"]
+          assert approval["model_version"] == candidate["model_version"]
+
+          verification = {
+              "approval_verified": True,
+              "evaluation_run_id": run_id,
+              "registry_version": release["version"],
+              "model_sha256": model_sha,
+              "deployment_eligible": True
+          }
+
+          (folder / "verification.json").write_text(
+              json.dumps(verification, indent=2)
+          )
+
+          print(json.dumps(verification, indent=2))
+          print("Cloud approval verification passed")
+          CHECK
+
       - name: Build Lambda container
         run: |
           docker build --provenance=false --sbom=false \
