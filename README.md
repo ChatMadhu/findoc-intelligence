@@ -1,6 +1,6 @@
 # FinDoc Intelligence
 
-An end-to-end machine learning deployment and foundation model integration prototype developed for the Applied AI Deployment assessment.
+An end-to-end credit risk intelligence project featuring machine learning, automated model governance, approval-controlled cloud deployment, authenticated inference and safe foundation model integration.
 
 ![Python](https://img.shields.io/badge/Python-3.11-3776AB)
 ![AWS](https://img.shields.io/badge/AWS-Cloud-FF9900)
@@ -35,7 +35,7 @@ cloud inference.
 A separate foundation model component generates controlled
 observations from synthetic financial records.
 
-The system is intended for academic research and is not designed
+The system is intended for credit risk research and is not designed
 to make automated lending decisions.
 
 ## 2. Architecture
@@ -128,7 +128,7 @@ while monitoring precision and calibration.
     evidence/            Pipeline-generated evidence
     examples/            Synthetic inference requests
     notebooks/           Model development and analysis
-    reports/             Selected assessment evidence
+    reports/             Model evaluation and deployment reports
     src/                 Modular implementation
     tests/               Automated tests
     pyproject.toml       Project dependencies
@@ -188,7 +188,7 @@ The workflow does not retrain the model in the cloud.
 - Successful input contract and robustness checks.
 
 The ROC AUC criterion was revised from 0.80 to 0.75 for the
-academic prototype after reviewing the original evaluation
+initial system release after reviewing the original evaluation
 results. This is a retrospective prototype criterion rather
 than an independently established production standard.
 
@@ -430,24 +430,47 @@ See the technical decision note in the docs directory.
 The prototype uses on-demand cloud services rather than
 continuously running inference infrastructure.
 
-After assessment and demonstration requirements are complete,
+When the cloud environment is no longer required,
 unused Lambda functions, ECR images, S3 artifacts and project
 IAM resources should be reviewed and removed where appropriate.
 
 Required evidence should be preserved before resource removal.
 
-## 18. Reused Components and Contributions
+## 18. Engineering Highlights
 
-The existing model development work is reused as the basis
-for the deployment assessment.
+- Modular Python architecture.
+- Reproducible model development and dependency management.
+- Financial feature engineering and probability calibration.
+- Group-aware validation and hyperparameter optimization.
+- Model explainability, fairness and robustness analysis.
+- Automated evaluation-based model registration.
+- Manual approval and artifact integrity verification.
+- Separate cloud evaluation and deployment workflows.
+- Containerized serverless inference using AWS Lambda.
+- Immutable container image references.
+- Authenticated and version-verified cloud inference.
+- Foundation model input sanitization and output validation.
+- Graceful degradation during external service failures.
+- Automated testing with 36 passing tests.
 
-The assessment implementation extends this work with automated
-evaluation, quality gates, registration, approval controls,
-containerized deployment, authenticated inference, foundation
-model integration, safety validation and supporting evidence.
+## 19. Future Development
 
-AI-assisted development was used for implementation guidance,
-code generation, troubleshooting and documentation. The final
-submission should identify the student's own implementation
-and verification activities and follow the applicable academic
-AI-use requirements.
+- OCR-based financial document extraction.
+- Financial document consistency validation.
+- Retrieval-augmented generation.
+- Integrated ML and foundation model services.
+- Managed model registry.
+- Automated model and data drift monitoring.
+- API-based inference.
+- Infrastructure as Code.
+- Independent model approval controls.
+
+## 20. Development Approach
+
+The project combines iterative model experimentation,
+modular software engineering, automated testing and
+cloud-native deployment.
+
+AI-assisted development tools were used for implementation
+guidance, code generation, troubleshooting and documentation.
+
