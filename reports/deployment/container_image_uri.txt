@@ -1,0 +1,1 @@
+005209023279.dkr.ecr.us-east-1.amazonaws.com/findoc-inference@sha256:ae2838000f64289b185feaf0a7a402aadebfd11c06c898066478bf863633855a

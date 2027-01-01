@@ -1,0 +1,13 @@
+{
+  "model_name": "FinDocCreditRisk",
+  "model_version": "v2",
+  "registry_version": 1,
+  "model_sha256": "91e099f0547081e7f881ff229ee2923144b8342e0c40eebc59cdab858c7ff02c",
+  "evaluation_run_id": "53025888107",
+  "gate_report_sha256": "07a4359639ece97dc3e1e3bed43466caf384f4a7a92a22aff6d7d96984b2e7b5",
+  "candidate_sha256": "ad1a07a0178630953c6640b2e2783cc2606822121e2fee11875d1a064b11c9c7",
+  "approval_status": "Approved",
+  "approved_by": "findoc-developer",
+  "approved_at": "2027-01-01T06:12:03.864915+00:00",
+  "purpose": "Academic research prototype only"
+}

@@ -1,0 +1,1 @@
+{"statusCode": 200, "body": {"status": "research_only", "registry_version": 1, "model_version": "v2", "model_sha256": "91e099f0547081e7f881ff229ee2923144b8342e0c40eebc59cdab858c7ff02c", "predictions": [{"default_probability": 0.6921484027077236}]}}

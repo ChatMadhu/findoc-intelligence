@@ -1,0 +1,17 @@
+============================= test session starts ==============================
+platform darwin -- Python 3.11.18, pytest-9.2.0, pluggy-1.7.0 -- /Users/chathurimadhubhashini/ML-Projects/findoc-intelligence/.venv/bin/python
+cachedir: .pytest_cache
+rootdir: /Users/chathurimadhubhashini/ML-Projects/findoc-intelligence
+configfile: pyproject.toml
+plugins: platformdirs-4.16.0, anyio-4.16.0
+collecting ... collected 7 items
+
+tests/test_foundation_model.py::test_valid_response PASSED               [ 14%]
+tests/test_foundation_model.py::test_sensitive_information_removed PASSED [ 28%]
+tests/test_foundation_model.py::test_invalid_json PASSED                 [ 42%]
+tests/test_foundation_model.py::test_unsafe_output PASSED                [ 57%]
+tests/test_foundation_model.py::test_unsupported_claim PASSED            [ 71%]
+tests/test_foundation_model.py::test_dependency_failure PASSED           [ 85%]
+tests/test_foundation_model.py::test_invalid_input PASSED                [100%]
+
+============================== 7 passed in 0.01s ===============================

@@ -1,0 +1,8 @@
+{
+  "name": "FinDocCreditRisk",
+  "version": 1,
+  "status": "READY",
+  "approval_status": "Approved",
+  "model_sha256": "91e099f0547081e7f881ff229ee2923144b8342e0c40eebc59cdab858c7ff02c",
+  "source": "/Users/chathurimadhubhashini/ML-Projects/findoc-intelligence/mlruns/2/ec4f8e44dff3434d9dc5f9402875d302/artifacts/model"
+}
